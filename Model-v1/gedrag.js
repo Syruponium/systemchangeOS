@@ -1,6 +1,6 @@
 export default {
-  title: "Waarom wil ik bijdragen?",
-  prompt: "Wat doe je van nature als dit onderwerp je raakt?",
+  title: "Mijn reacties",
+  prompt: "Wat doe je van nature als een onderwerp je raakt?",
   options: {
     onderzoek: ["Ik onderzoek", "Ik zoek informatie, studies en onderliggende verklaringen."],
     analyse: ["Ik analyseer", "Ik probeer patronen, oorzaken en consequenties te begrijpen."],
