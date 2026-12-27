@@ -1,3 +1,4 @@
+import behavior from "./gedrag.js";
 import { group, ranking } from "./ranking.js";
 import issues from "./vraagstukken.js";
 import { createProfile } from "./profielen.js";
@@ -28,16 +29,19 @@ export function mount(root) {
   layout.className = "journey";
   layout.append(profile.box,panel);
   root.replaceChildren(style,layout);
-  let groups = [group(),group(),group()];
-  const names = ["Startvragen","Interessegebieden","Vraagstukken"];
+  let groups = [group(),group(),group(),group()];
+  const names = ["Startvragen","Interessegebieden","Vraagstukken","Mijn reacties"];
   function show(index) {
-    const [reasons,domains,questions] = groups;
+    const [reasons,domains,questions,reactions] = groups;
     const available = Object.assign({},...domains.ids.map(id=>issues.byTopic[id] || {}));
     questions.ids = questions.ids.filter(id=>Object.hasOwn(available,id));
     if (questions.ids.length < 2) questions.ranked = false;
-    const labels = [start.options,topics.options,available];
-    const end = Object.keys(available).length ? 3 : 2;
-    const titles = [start.title,reasons.ids.length===1 ? topics.titles[reasons.ids[0]] : "Welke onderwerpen raken je?",issues.title];
+    const hasIssues = Object.keys(available).length > 0;
+    const short = Object.fromEntries(Object.entries(behavior.options).map(([id,[label]])=>[id,label]));
+    const labels = [start.options,topics.options,available,short];
+    const end = labels.length;
+    const titles = [start.title,reasons.ids.length===1 ? topics.titles[reasons.ids[0]] : "Welke onderwerpen raken je?",issues.title,behavior.title];
+    window.scrollTo(0,0);
     panel.replaceChildren();
     function add(tag,text,action) {
       const el=document.createElement(tag);
@@ -48,13 +52,14 @@ export function mount(root) {
     }
     function refresh() {
       profile.update(groups.slice(0,Math.min(index+1,end)).map((g,i)=>
-        [names[i],g.ids.length ? ranking(g,labels[i]) : null]));
+        [names[i],g.ids.length ? ranking(g,labels[i]) : null]).filter((_,i)=>i!==2 || hasIssues));
     }
     refresh();
     add("small","systemchangeOS / "+(names[index] && index<end ? names[index] : "Jouw keuzes"));
     add("h1",index<end ? titles[index] : "Je profiel is bijgewerkt");
     if(index<end) {
       const g=groups[index];
+      if(g===reactions) add("p",behavior.prompt);
       add("p","Kies één of meer antwoorden.");
       for(const [id,label] of Object.entries(labels[index])) {
         const b=add("button",label,()=>{
@@ -63,13 +68,23 @@ export function mount(root) {
           next.disabled=!g.ids.length;
           refresh();
         });
+        if(g===reactions) {
+          const line=document.createElement("span");
+          const name=document.createElement("strong");
+          name.textContent=label;
+          const detail=document.createElement("small");
+          detail.style.cssText="display:block;font-weight:400;margin-top:4px";
+          detail.textContent=behavior.options[id][1];
+          line.append(name,detail);
+          b.replaceChildren(line);
+        }
         b.setAttribute("aria-pressed",g.ids.includes(id));
       }
-      const next=add("button","Verder →",()=>show(index+1));
+      const next=add("button","Verder →",()=>show(index===1 && !domains.ids.some(id=>Object.keys(issues.byTopic[id]||{}).length) ? 3 : index+1));
       next.className="next";
       next.disabled=!g.ids.length;
     } else add("p","Hier eindigt de eerste testversie.");
-    if(index) add("button","← Terug",()=>show(index-1));
+    if(index) add("button","← Terug",()=>show(index===3 && !hasIssues ? 1 : index-1));
     add("button","Opnieuw beginnen",()=>{groups=groups.map(()=>group());show(0)});
   }
   show(0);
