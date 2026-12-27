@@ -6,6 +6,26 @@ import { createProfile } from "./profielen.js";
 import start from "./drijfveren.js";
 import topics from "./interesses.js";
 
+// Alle keuzelagen delen deze kaart. Nieuwe inhoud kan [kop, toelichting] gebruiken.
+function renderCard(button, label, description, splitIssue) {
+  let title = label;
+  if (splitIssue && !description) {
+    const parts = label.match(/^(.+?)[.:]\s+(.+)$/);
+    if (parts) [,title,description] = parts;
+  }
+  button.classList.add("choice-card");
+  const content = document.createElement("span");
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  content.append(heading);
+  if (description) {
+    const detail = document.createElement("small");
+    detail.textContent = description;
+    content.append(detail);
+  }
+  button.replaceChildren(content);
+}
+
 export function mount(root) {
   const panel = document.createElement("main");
   const style = document.createElement("style");
@@ -18,6 +38,10 @@ export function mount(root) {
       border:1px solid #c9d8cd;border-radius:12px;padding:13px 16px;
       background:white;color:inherit;font:inherit;text-align:left;cursor:pointer}
     button:hover,button:focus-visible {background:#d9f2cc;border-color:#377558}
+    .journey main .choice-card {align-items:flex-start;line-height:1.4}
+    .choice-card > span {min-width:0;overflow-wrap:anywhere}
+    .choice-card strong {display:block;font-weight:700}
+    .choice-card small {display:block;font-size:.875em;font-weight:400;line-height:1.5;margin-top:4px;color:#356454}
     main button[aria-pressed]::after {content:"○";margin-left:8px}
     main button[aria-pressed=true] {background:#d9f2cc;border-color:#377558}
     main button[aria-pressed=true]::after {content:"✓"}
@@ -81,16 +105,7 @@ export function mount(root) {
           refresh();
         });
         if(parent) parent.append(b);
-        if(descriptions) {
-          const line=document.createElement("span");
-          const name=document.createElement("strong");
-          name.textContent=label;
-          const detail=document.createElement("small");
-          detail.style.cssText="display:block;font-weight:400;margin-top:4px";
-          detail.textContent=descriptions[id][1];
-          line.append(name,detail);
-          b.replaceChildren(line);
-        }
+        renderCard(b,label,descriptions?.[id]?.[1],Boolean(topic));
         b.setAttribute("aria-pressed",g.ids.includes(id));
       }
       if(topic) {
