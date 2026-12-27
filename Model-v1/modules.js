@@ -7,6 +7,8 @@ export default [
     intro: "Wat kun je goed, wat doe je graag en wat wil je ontwikkelen?" },
   { id: "omstandigheden", name: "Persoonlijke omstandigheden",
     intro: "Welke tijd, middelen en ruimte heb je om bij te dragen?" },
-  { id: "synthese", name: "Synthese",
-    intro: "Welke manieren van bijdragen passen bij wat je over jezelf hebt ontdekt?" }
+  { id: "synthese", name: "Synthese", requires: ["betrokkenheid","capaciteiten","omstandigheden"],
+    intro: "Welke manieren van bijdragen passen bij wat je over jezelf hebt ontdekt?" },
+  { id: "collectief", name: "Collectieve intelligentie",
+    intro: "Met wie kun je samenwerken en welke kwaliteiten vullen elkaar aan?" }
 ];
