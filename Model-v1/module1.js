@@ -1,3 +1,4 @@
+import { nextSteps } from "./vervolg.js";
 import { renderCard, cardCSS } from "./kaart.js";
 import { verdieping } from "./verdieping.js";
 import { reflect } from "./reflectie.js";
@@ -9,7 +10,7 @@ import { createProfile } from "./profielen.js";
 import start from "./drijfveren.js";
 import topics from "./interesses.js";
 
-export function mount(root) {
+export function mount(root, context={}) {
   const panel = document.createElement("main");
   const style = document.createElement("style");
   style.textContent = `
@@ -53,6 +54,7 @@ export function mount(root) {
     const short=step=>Object.fromEntries(Object.entries(step.options).map(([id,[label]])=>[id,label]));
     const labels=[start.options,topics.options,...route.map(id=>issues.byTopic[id]),short(motivation),short(behavior),short(detail)];
     const end=groups.length;
+    context.complete?.(index===end);
     const topic=route[index-2];
     const titles=[start.title,reasons.ids.length===1 ? topics.titles[reasons.ids[0]] : "Welke onderwerpen raken je?",...route.map(()=>issues.title),motivation.title,behavior.prompt,detail.title];
     window.scrollTo(0,0);
@@ -123,6 +125,7 @@ export function mount(root) {
       add("p","Je eerste analyse · Bij een rangschikking zie je de eerste keuze. Gelijkwaardige keuzes tellen allemaal mee.");
       add("section","").className="reflection";
       report();
+      nextSteps(panel,context);
     }
     function report() {
       const area=panel.querySelector(".reflection");
