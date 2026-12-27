@@ -23,6 +23,8 @@ const css = `
 export function mount(root) {
   const views=new Map();
   const session=new Map(); // Vrijwillig gedeelde resultaten, alleen binnen deze sessie.
+  const completed=new Set();
+  const locked=mod=>mod.requires?.some(id=>!completed.has(id));
   const style=document.createElement("style");
   style.textContent=css;
   const screen=document.createElement("div");
@@ -38,10 +40,10 @@ export function mount(root) {
     modules.forEach((mod,i)=>{
       const card=document.createElement("button");
       card.type="button";
-      card.disabled=!mod.load;
+      card.disabled=!mod.load || Boolean(locked(mod));
       const active=views.has(mod.id);
       for(const [tag,text] of [["small","Module "+(i+1)],["strong",mod.name],["span",mod.intro],
-        ["em",!mod.load ? "In ontwikkeling" : active ? "Verdergaan →" : "Start module →"]]) {
+        ["em",locked(mod) ? "Na module 1, 2 en 3" : !mod.load ? "In ontwikkeling" : active ? "Verdergaan →" : "Start module →"]]) {
         const part=document.createElement(tag);
         part.textContent=text;
         card.append(part);
@@ -53,6 +55,7 @@ export function mount(root) {
   }
 
   async function openModule(mod) {
+    if(!mod?.load || locked(mod)) return;
     const back=document.createElement("button");
     back.type="button";
     back.className="tc-back";
@@ -68,7 +71,12 @@ export function mount(root) {
     try {
       const module=await mod.load();
       if(!screen.contains(view)) return;
-      await module.mount(view,{session,home:back.onclick});
+      await module.mount(view,{
+        session, home:back.onclick,
+        complete:done=>done ? completed.add(mod.id) : completed.delete(mod.id),
+        available:id=>modules.some(m=>m.id===id && m.load && !locked(m)),
+        open:id=>openModule(modules.find(m=>m.id===id))
+      });
       views.set(mod.id,view);
     } catch(error) {
       console.error(error);
