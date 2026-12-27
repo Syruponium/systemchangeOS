@@ -13,7 +13,7 @@ export function group() {
   };
 }
 
-export function ranking(state, labels) {
+export function ranking(state, labels, onChange=()=>{}) {
   const box = document.createElement("section");
   function paint() {
     box.replaceChildren();
@@ -30,6 +30,7 @@ export function ranking(state, labels) {
       ids.splice(to,0,ids.splice(from,1)[0]);
       state.ranked = true;
       paint();
+      onChange();
       box.querySelectorAll("article")[to].focus({preventScroll:true});
     }
     if (multi) node(box,"p",state.ranked ? "Op volgorde van prioriteit" : "Gelijkwaardig · sleep om te rangschikken");
@@ -70,7 +71,7 @@ export function ranking(state, labels) {
     if (multi) {
       const toggle = node(box,"button",state.ranked?"Maak gelijkwaardig":"Bevestig deze volgorde");
       toggle.className="rankToggle";
-      toggle.onclick=()=>{state.ranked=!state.ranked;paint()};
+      toggle.onclick=()=>{state.ranked=!state.ranked;paint();onChange()};
     }
   }
   paint();
