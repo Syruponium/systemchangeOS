@@ -1,3 +1,4 @@
+import motivation from "./motivatie.js";
 import behavior from "./gedrag.js";
 import { group, ranking } from "./ranking.js";
 import issues from "./vraagstukken.js";
@@ -29,9 +30,9 @@ export function mount(root) {
   layout.className = "journey";
   layout.append(profile.box,panel);
   root.replaceChildren(style,layout);
-  let reasons, domains, reactions, answers, route;
+  let reasons, domains, motives, reactions, answers, route;
   function reset() {
-    reasons=group(); domains=group(); reactions=group();
+    reasons=group(); domains=group(); motives=group(); reactions=group();
     answers=new Map();
     route=[];
     show(0);
@@ -42,13 +43,13 @@ export function mount(root) {
     for (const id of route) if (!answers.has(id)) answers.set(id,group());
   }
   function show(index) {
-    const groups=[reasons,domains,...route.map(id=>answers.get(id)),reactions];
-    const names=["Startvragen","Interessegebieden",...route.map(id=>topics.options[id]),"Mijn reacties"];
-    const short=Object.fromEntries(Object.entries(behavior.options).map(([id,[label]])=>[id,label]));
-    const labels=[start.options,topics.options,...route.map(id=>issues.byTopic[id]),short];
+    const groups=[reasons,domains,...route.map(id=>answers.get(id)),motives,reactions];
+    const names=["Startvragen","Interessegebieden",...route.map(id=>topics.options[id]),"Mijn motivatie","Mijn reacties"];
+    const short=step=>Object.fromEntries(Object.entries(step.options).map(([id,[label]])=>[id,label]));
+    const labels=[start.options,topics.options,...route.map(id=>issues.byTopic[id]),short(motivation),short(behavior)];
     const end=groups.length;
     const topic=route[index-2];
-    const titles=[start.title,reasons.ids.length===1 ? topics.titles[reasons.ids[0]] : "Welke onderwerpen raken je?",...route.map(()=>issues.title),behavior.title];
+    const titles=[start.title,reasons.ids.length===1 ? topics.titles[reasons.ids[0]] : "Welke onderwerpen raken je?",...route.map(()=>issues.title),motivation.title,behavior.prompt];
     window.scrollTo(0,0);
     panel.replaceChildren();
     function add(tag,text,action) {
@@ -68,7 +69,7 @@ export function mount(root) {
     add("h1",index<end ? titles[index] : "Je profiel is bijgewerkt");
     if(index<end) {
       const g=groups[index];
-      if(g===reactions) add("p",behavior.prompt);
+      const descriptions=g===motives ? motivation.options : g===reactions ? behavior.options : null;
       add("p","Kies één of meer antwoorden.");
       function choice(id,parent,updateCount) {
         const label=labels[index][id];
@@ -80,13 +81,13 @@ export function mount(root) {
           refresh();
         });
         if(parent) parent.append(b);
-        if(g===reactions) {
+        if(descriptions) {
           const line=document.createElement("span");
           const name=document.createElement("strong");
           name.textContent=label;
           const detail=document.createElement("small");
           detail.style.cssText="display:block;font-weight:400;margin-top:4px";
-          detail.textContent=behavior.options[id][1];
+          detail.textContent=descriptions[id][1];
           line.append(name,detail);
           b.replaceChildren(line);
         }
