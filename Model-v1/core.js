@@ -1,3 +1,5 @@
+import { verdieping } from "./verdieping.js";
+import { reflect } from "./reflectie.js";
 import motivation from "./motivatie.js";
 import behavior from "./gedrag.js";
 import { group, ranking } from "./ranking.js";
@@ -54,9 +56,9 @@ export function mount(root) {
   layout.className = "journey";
   layout.append(profile.box,panel);
   root.replaceChildren(style,layout);
-  let reasons, domains, motives, reactions, answers, route;
+  let reasons, domains, motives, reactions, actions, answers, route;
   function reset() {
-    reasons=group(); domains=group(); motives=group(); reactions=group();
+    reasons=group(); domains=group(); motives=group(); reactions=group(); actions=group();
     answers=new Map();
     route=[];
     show(0);
@@ -67,13 +69,14 @@ export function mount(root) {
     for (const id of route) if (!answers.has(id)) answers.set(id,group());
   }
   function show(index) {
-    const groups=[reasons,domains,...route.map(id=>answers.get(id)),motives,reactions];
-    const names=["Startvragen","Interessegebieden",...route.map(id=>topics.options[id]),"Mijn motivatie","Mijn reacties"];
+    const detail=verdieping(reactions);
+    const groups=[reasons,domains,...route.map(id=>answers.get(id)),motives,reactions,actions];
+    const names=["Startvragen","Interessegebieden",...route.map(id=>topics.options[id]),"Mijn motivatie","Mijn reacties","In de praktijk"];
     const short=step=>Object.fromEntries(Object.entries(step.options).map(([id,[label]])=>[id,label]));
-    const labels=[start.options,topics.options,...route.map(id=>issues.byTopic[id]),short(motivation),short(behavior)];
+    const labels=[start.options,topics.options,...route.map(id=>issues.byTopic[id]),short(motivation),short(behavior),short(detail)];
     const end=groups.length;
     const topic=route[index-2];
-    const titles=[start.title,reasons.ids.length===1 ? topics.titles[reasons.ids[0]] : "Welke onderwerpen raken je?",...route.map(()=>issues.title),motivation.title,behavior.prompt];
+    const titles=[start.title,reasons.ids.length===1 ? topics.titles[reasons.ids[0]] : "Welke onderwerpen raken je?",...route.map(()=>issues.title),motivation.title,behavior.prompt,detail.title];
     window.scrollTo(0,0);
     panel.replaceChildren();
     function add(tag,text,action) {
@@ -85,15 +88,17 @@ export function mount(root) {
     }
     function refresh() {
       profile.update(groups.slice(0,Math.min(index+1,end)).map((g,i)=>
-        [names[i],g.ids.length ? ranking(g,labels[i]) : null]));
+        [names[i],g.ids.length ? ranking(g,labels[i],()=>{if(index===end) report()}) : null]));
     }
     refresh();
-    add("small","systemchangeOS / "+(names[index] && index<end ? names[index] : "Jouw keuzes"));
+    add("small","Module 1 · Maatschappelijke betrokkenheid / "+(names[index] && index<end ? names[index] : "Jouw keuzes"));
     if(topic) add("p","Verdieping "+(index-1)+" van "+route.length);
-    add("h1",index<end ? titles[index] : "Je profiel is bijgewerkt");
+    add("h1",index<end ? titles[index] : "Je maatschappelijke betrokkenheid");
     if(index<end) {
       const g=groups[index];
-      const descriptions=g===motives ? motivation.options : g===reactions ? behavior.options : null;
+      const descriptions=g===motives ? motivation.options : g===reactions ? behavior.options : g===actions ? detail.options : null;
+      if(g===reactions) add("p","Denk aan verschillende situaties uit je leven, ook buiten de thema’s die je net koos.");
+      if(g===actions) add("p","Denk terug aan een concreet moment. Wat deed je toen?");
       add("p","Kies één of meer antwoorden.");
       function choice(id,parent,updateCount) {
         const label=labels[index][id];
@@ -124,13 +129,34 @@ export function mount(root) {
           for(const id of ids) choice(id,block,updateCount);
         }
       } else for(const id of Object.keys(labels[index])) choice(id);
-      const next=add("button","Verder →",()=>{
+      const next=add("button",g===actions ? "Bekijk mijn eerste analyse →" : "Verder →",()=>{
+        if(g===reactions) {
+          const options=verdieping(reactions).options;
+          const keep=actions.ids.filter(key=>Object.hasOwn(options,key));
+          if(keep.length!==actions.ids.length) actions.ranked=false;
+          actions.ids=keep;
+        }
         if(index===1) prepareRoute();
         show(index+1);
       });
       next.className="next";
       next.disabled=!g.ids.length;
-    } else add("p","Hier eindigt de eerste testversie.");
+    } else {
+      add("p","Je eerste analyse · Bij een rangschikking zie je de eerste keuze. Gelijkwaardige keuzes tellen allemaal mee.");
+      add("section","").className="reflection";
+      report();
+    }
+    function report() {
+      const area=panel.querySelector(".reflection");
+      area.replaceChildren();
+      for(const [heading,body] of reflect({domains,answers,topics,issues,motives,motivation,reactions,behavior,actions,detail})) {
+        const name=document.createElement("strong");
+        name.textContent=heading;
+        const line=document.createElement("p");
+        line.textContent=body;
+        area.append(name,line);
+      }
+    }
     if(index) add("button","← Terug",()=>show(index-1));
     add("button","Opnieuw beginnen",reset);
   }
