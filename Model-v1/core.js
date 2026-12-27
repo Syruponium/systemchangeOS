@@ -1,3 +1,4 @@
+import { createProfile } from "./profielen.js";
 import start from "./drijfveren.js";
 import topics from "./interesses.js";
 
@@ -15,8 +16,16 @@ export function mount(root) {
     button:hover,button:focus-visible {background:#d9f2cc;border-color:#377558}
     button[data-next]::after {content:"→";padding-left:12px}
   `;
-  root.replaceChildren(style,panel);
+  const profile = createProfile();
+  const layout = document.createElement("div");
+  layout.className = "journey";
+  layout.append(profile.box,panel);
+  root.replaceChildren(style,layout);
   function show(reason, topic) {
+    profile.update([
+      ["Startvraag", start.options[reason]],
+      ["Interessegebied", topics.options[topic]]
+    ]);
     panel.replaceChildren();
     function add(tag, text) {
       const el = document.createElement(tag);
