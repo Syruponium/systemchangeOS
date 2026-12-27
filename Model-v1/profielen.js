@@ -5,7 +5,7 @@ export function createProfile() {
   box.setAttribute("aria-live", "polite");
   const style = document.createElement("style");
   style.textContent = `
-    .journey {display:grid;grid-template-columns:clamp(155px,30%,235px) minmax(0,1fr);
+    .journey {display:grid;grid-template-columns:clamp(228px,41%,350px) minmax(0,1fr);
       align-items:start;gap:clamp(16px,4vw,36px);max-width:810px;margin:auto;padding:clamp(14px,4vw,36px)}
     .journey main {margin:0;padding:0;max-width:none;min-width:0}
     .journey h1:focus {outline:none}
@@ -16,11 +16,20 @@ export function createProfile() {
     .journey dt {font-size:12px;color:#bfe8c5;font-weight:600}
     .journey dd {margin:5px 0 0;font-size:14px;line-height:1.4}
     .journey dd.empty {color:#b6cdc6;font-style:italic}
+    aside article {display:flex;align-items:center;background:#ffffff12;border-radius:8px;margin:6px 0;padding:5px}
+    aside article.target {outline:2px solid #c7ef93}
+    aside .choice {flex:1;min-width:0;padding:3px}
+    aside .grip {touch-action:none;cursor:grab;user-select:none;padding:9px 5px;font-size:19px;color:#c7ef93}
+    aside button {display:block;width:auto;border:0;background:transparent;margin:0;padding:4px;min-width:28px;min-height:32px;text-align:center;font-size:17px}
+    aside button:disabled {opacity:.25;cursor:default}
+    aside button:hover,aside button:focus-visible {color:#143f36}
+    aside .rankToggle {font-size:13px;text-decoration:underline}
+    aside section p {margin:5px 0;font-size:12px}
     @media(max-width:480px){
       .journey {grid-template-columns:1fr}
       .journey aside {padding:14px}
       .journey h2 {margin-bottom:8px;font-size:16px}
-      .journey dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .journey dl {grid-template-columns:1fr}
     }
   `;
   const title = document.createElement("h2");
@@ -33,7 +42,7 @@ export function createProfile() {
       const key = document.createElement("dt");
       const answer = document.createElement("dd");
       key.textContent = label;
-      answer.textContent = value || "Nog open";
+      answer.append(value || "Nog open");
       answer.classList.toggle("empty", !value);
       row.append(key,answer);
       return row;
