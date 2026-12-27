@@ -1,3 +1,4 @@
+import issues from "./vraagstukken.js";
 import { createProfile } from "./profielen.js";
 import start from "./drijfveren.js";
 import topics from "./interesses.js";
@@ -21,10 +22,13 @@ export function mount(root) {
   layout.className = "journey";
   layout.append(profile.box,panel);
   root.replaceChildren(style,layout);
-  function show(reason, topic) {
+  function show(reason, topic, issue) {
+    const options = issues.byTopic[topic];
+    const askIssue = options && Object.keys(options).length && !issue;
     profile.update([
       ["Startvraag", start.options[reason]],
-      ["Interessegebied", topics.options[topic]]
+      ["Interessegebied", topics.options[topic]],
+      ...(options ? [["Vraagstuk", options[issue]]] : [])
     ]);
     panel.replaceChildren();
     function add(tag, text) {
@@ -40,15 +44,17 @@ export function mount(root) {
         button.onclick = () => select(id);
       }
     }
-    add("small", "systemchangeOS  /  " + (topic ? "Jouw keuzes" : reason ? "Interessegebied" : "Drijfveren"));
-    const heading = add("h1",topic ? topics.options[topic] : reason ? topics.titles[reason] : start.title);
+    add("small", "systemchangeOS  /  " + (askIssue ? topics.options[topic] : topic ? "Jouw keuzes" : reason ? "Interessegebied" : "Drijfveren"));
+    const heading = add("h1",askIssue ? issues.title : topic ? topics.options[topic] : reason ? topics.titles[reason] : start.title);
     if (!reason) choices(start.options, id => show(id));
     else {
-      if (topic) {
+      if (askIssue) choices(options, id => show(reason, topic, id));
+      else if (topic) {
+        if (issue) add("p", options[issue]);
         add("p", start.options[reason]);
         add("p","Hier eindigt de eerste testversie.");
       } else choices(topics.options, id => show(reason,id));
-      add("button","← Terug").onclick = () => topic ? show(reason) : show();
+      add("button","← Terug").onclick = () => issue ? show(reason, topic) : topic ? show(reason) : show();
       if (topic) add("button","Opnieuw beginnen").onclick = () => show();
     }
     heading.tabIndex = -1;
