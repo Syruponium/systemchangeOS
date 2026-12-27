@@ -42,6 +42,15 @@ const sections = {
       "Beeldvorming. De discussie over de actievorm verdringt het probleem waar de actie om draait.",
       "Loze toezeggingen. Bestuurders beloven verandering zonder geld of mensen vrij te maken.",
       "Blijvend resultaat. Wie controleert of afspraken worden nagekomen zodra de aandacht verdwijnt?"
+    ],
+    "Strategie & systeemverandering": [
+      "Gebrek aan overkoepelende strategie. Maatschappelijke initiatieven ondernemen afzonderlijke acties zonder een gezamenlijk langetermijnplan waarin duidelijk wordt hoe die acties bijdragen aan grotere systeemverandering.",
+      "Symptoombestrijding. We bestrijden de gevolgen van problemen zonder de onderliggende systemen te veranderen.",
+      "Gebrek aan veranderstrategie. Er worden acties georganiseerd zonder een duidelijk plan voor hoe die tot structurele verandering leiden.",
+      "Onbenutte hefboompunten. Maatschappelijke energie wordt ingezet zonder voldoende inzicht in waar daadwerkelijk invloed kan worden uitgeoefend.",
+      "Onbenut menselijk potentieel. Mensen willen bijdragen, maar weten niet hoe ze hun kwaliteiten betekenisvol kunnen inzetten.",
+      "Gebrek aan alternatieven. Er wordt veel weerstand geboden tegen bestaande systemen, maar onvoldoende gebouwd aan betere systemen.",
+      "Gebrek aan evaluatie. Actiemethoden worden herhaald zonder te onderzoeken welke daadwerkelijk resultaat opleveren."
     ]
   },
   "armoede": {
