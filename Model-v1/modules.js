@@ -1,10 +1,10 @@
 // Iedere beschikbare module exporteert mount(root, context) en beheert haar eigen schermen.
 export default [
-  { id: "betrokkenheid", name: "Maatschappelijke betrokkenheid",
-    intro: "Wat raakt je, waarom wil je bijdragen en wat doe je van nature?",
+  { id: "betrokkenheid", name: "Persoonlijke richting",
+    intro: "Wat raakt je, wat fascineert je en hoe wil je bijdragen?",
     load: () => import("./module1.js") },
   { id: "capaciteiten", name: "Persoonlijke capaciteiten",
-    intro: "Wat kun je goed, wat doe je graag en wat wil je ontwikkelen?" },
+    intro: "Optionele verdieping · Wat kun je goed en wat wil je ontwikkelen?" },
   { id: "omstandigheden", name: "Persoonlijke omstandigheden",
     intro: "Welke tijd, middelen en ruimte heb je om bij te dragen?" },
   { id: "synthese", name: "Synthese", requires: ["betrokkenheid","capaciteiten","omstandigheden"],
