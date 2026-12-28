@@ -28,6 +28,7 @@ export default {
     "Complexe onderwerpen begrijpelijk maken",
     "Mensen inspireren",
     "Mensen met elkaar verbinden",
+    "Curaten",
     "Gesprekken faciliteren",
     "Onderhandelen",
     "Conflicten bemiddelen",
