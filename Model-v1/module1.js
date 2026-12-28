@@ -201,7 +201,7 @@ export function mount(root, context={}) {
       report();
       if(tools.links.size) {
         add("strong","Mijn toepassingen");
-        for(const link of tools.links.values()) add("p",link);
+        for(const link of tools.grouped()) add("p",link);
       }
       nextSteps(panel,context);
     }
