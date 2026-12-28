@@ -55,6 +55,7 @@ export function direction(){
         for(const name of matches){
           const row=node(block,"article");
           node(row,"strong",name);
+          if(name==="Curaten") node(row,"p","Mensen samenbrengen en ruimte maken voor ontmoeting, zonder vooraf bepaald doel of verwacht resultaat.");
           const bar=node(row,"div");bar.className="rating";
           bar.setAttribute("role","group");bar.setAttribute("aria-label",name);
           const buttons=[1,2,3,4,5,0].map(n=>{
@@ -85,23 +86,76 @@ export function direction(){
       add("p","Je kunt dit openlaten. Om een koppeling te maken kies je eerder een vraagstuk en beoordeel je minstens één instrument.");
       return;
     }
-    add("p","Kies per vraagstuk welke instrumenten je zou willen inzetten. Je mag dit ook openlaten.");
-    for(const [id,title] of questions){
-      const block=add("details","");
-      const head=node(block,"summary");
-      head.style.cssText="cursor:pointer;padding:14px 0;font-weight:600;border-bottom:1px solid #ccd9cd";
-      const count=()=>{const n=sorted().filter(([name])=>links.has(JSON.stringify([name,id]))).length;head.textContent=title+(n?" · "+n+" gekozen":"")};
-      count();
-      for(const [name] of sorted()){
-        const key=JSON.stringify([name,id]);
-        const b=node(block,"button",name);
-        b.setAttribute("aria-pressed",links.has(key));
-        b.onclick=()=>{
-          if(links.has(key)) links.delete(key);else links.set(key,name+" → "+title);
-          b.setAttribute("aria-pressed",links.has(key));count();refresh();
-        };
-      }
+    const selected=new Set();
+    const rows=[];
+    add("strong","1 · Kies één of meer instrumenten");
+    add("p","Je selectie blijft actief terwijl je vraagstukken koppelt.");
+    const choices=add("div","");
+    choices.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0";
+    for(const [name] of sorted()){
+      const btn=node(choices,"button",name);
+      btn.style.cssText="width:auto;margin:0;padding:8px 10px;font-size:14px";
+      btn.setAttribute("aria-pressed",false);
+      btn.onclick=()=>{
+        if(selected.has(name)) selected.delete(name); else selected.add(name);
+        btn.setAttribute("aria-pressed",selected.has(name));
+        paint();
+      };
     }
+    const clear=add("button","Selectie wissen",()=>{
+      selected.clear();
+      for(const b of choices.children) b.setAttribute("aria-pressed",false);
+      paint();
+    });
+    add("strong","2 · Koppel je selectie aan vraagstukken");
+    add("p","Klik op een vraagstuk om je selectie toe te voegen. Verwijder een losse koppeling met ×.");
+    const all=add("button","",()=>connect(rows));
+    function connect(targets){
+      for(const {id,title} of targets) for(const name of selected)
+        links.set(JSON.stringify([name,id]),name+" → "+title);
+      paint();
+      refresh();
+    }
+    for(const [id,title] of questions){
+      const button=add("button",title,()=>connect([row]));
+      const list=add("div","");
+      list.style.cssText="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px";
+      const row={id,title,button,list};
+      rows.push(row);
+    }
+    function paint(){
+      clear.disabled=!selected.size;
+      clear.textContent="Instrumentselectie wissen ("+selected.size+")";
+      let missing=0;
+      for(const {id,title,button,list} of rows){
+        list.replaceChildren();
+        const pending=[...selected].filter(name=>!links.has(JSON.stringify([name,id]))).length;
+        missing+=pending;
+        button.disabled=!pending;
+        button.textContent=title+(pending?" · +"+pending:selected.size?" · ✓":"");
+        for(const [name] of sorted()){
+          const key=JSON.stringify([name,id]);
+          if(!links.has(key)) continue;
+          const remove=node(list,"button",name+" ×");
+          remove.setAttribute("aria-label","Verwijder "+name+" bij "+title);
+          remove.style.cssText="background:#d9f2cc;width:auto;font-size:13px;margin:0;padding:7px";
+          remove.onclick=()=>{links.delete(key);paint();refresh()};
+        }
+      }
+      all.textContent="Aan alle vraagstukken toevoegen ("+missing+" nieuwe koppelingen)";
+      all.disabled=!missing;
+    }
+    paint();
   }
-  return {fields,instruments,apply,prune,links};
+  function grouped(){
+    const groups=new Map();
+    for(const [key,value] of links){
+      const [name]=JSON.parse(key);
+      const title=value.slice(name.length+3);
+      if(!groups.has(title)) groups.set(title,[]);
+      groups.get(title).push(name);
+    }
+    return [...groups].map(([title,names])=>title+" — "+names.join(", "));
+  }
+  return {fields,instruments,apply,prune,links,grouped};
 }
