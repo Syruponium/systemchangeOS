@@ -1,3 +1,4 @@
+import { direction, parts, prompts } from "./richting.js";
 import { rate, scoreFields, shortlist } from "./schalen.js";
 import { nextSteps } from "./vervolg.js";
 import { renderCard, cardCSS } from "./kaart.js";
@@ -36,9 +37,10 @@ export function mount(root, context={}) {
   layout.className = "journey";
   layout.append(profile.box,panel);
   root.replaceChildren(style,layout);
-  let scores, rounds;
+  let scores, rounds, tools;
   let reasons, domains, motives, reactions, actions, answers, route;
   function reset() {
+    tools=direction();
     rounds=[];
     scores=Object.fromEntries(Object.keys(start.options).map(k=>[k,{}]));
     reasons=group(); domains=group(); motives=group(); reactions=group(); actions=group();
@@ -57,7 +59,11 @@ export function mount(root, context={}) {
     const names=["Startvragen","Interessegebieden",...route.map(id=>topics.options[id]),"Mijn motivatie","Mijn reacties","In de praktijk"];
     const short=step=>Object.fromEntries(Object.entries(step.options).map(([id,[label]])=>[id,label]));
     const labels=[start.options,topics.options,...route.map(id=>issues.byTopic[id]),short(motivation),short(behavior),short(detail)];
-    const end=groups.length;
+    const end=groups.length+2;
+    const questions=new Map(route.flatMap(id=>answers.get(id).ids.map(key=>[
+      key,topics.options[id]+" · "+issues.byTopic[id][key].split(/[.:]\s/)[0]
+    ])));
+    if(index>=groups.length) tools.prune(questions);
     context.complete?.(index===end);
     const topic=route[index-2];
     const titles=[start.title,"Welke onderwerpen wil je verder verkennen?",...route.map(()=>issues.title),motivation.title,behavior.prompt,detail.title];
@@ -77,10 +83,35 @@ export function mount(root, context={}) {
         if(step!==null) fields.pop();
         fields.splice(1,0,...scoreFields(rounds.slice(0,step===null ? rounds.length : step+1),scores,topics.options));
       }
+      if(index>=groups.length) fields.push(...tools.fields().slice(0,index-groups.length+1));
       profile.update(fields);
     }
     refresh();
-    add("small","Module 1 · Maatschappelijke betrokkenheid / "+(names[index] && index<end ? names[index] : "Jouw keuzes"));
+    const phase=index===end ? "Mijn overzicht" : index>=groups.length ? parts[index-groups.length+2] :
+      step!==null && step<rounds.length ? parts[["boos","frustratie"].includes(rounds[step])?0:1] : names[index];
+    add("small","Module 1 · Persoonlijke richting / "+phase);
+    if(index===0){
+      const overview=add("details","");
+      const head=document.createElement("summary");
+      head.textContent="1A – 1D · Bekijk de vier onderdelen";
+      head.style.cursor="pointer";
+      overview.append(head);
+      parts.forEach((name,i)=>{
+        const title=document.createElement("strong"), line=document.createElement("p");
+        title.textContent=name;line.textContent=prompts[i];
+        overview.append(title,line);
+      });
+    }
+    if(index===groups.length || index===groups.length+1){
+      const first=index===groups.length;
+      add("h1",prompts[first?2:3]);
+      if(first) tools.instruments(add,refresh);
+      else tools.apply(add,questions,refresh);
+      add("button",first?"Verder →":"Bekijk mijn eerste analyse →",()=>show(index+1)).className="next";
+      add("button","← Terug",()=>show(index-1));
+      add("button","Opnieuw beginnen",reset);
+      return;
+    }
     if(step!==null) {
       if(step<rounds.length) {
         add("p","Startvraag "+(step+1)+" van "+rounds.length);
@@ -105,7 +136,7 @@ export function mount(root, context={}) {
       return;
     }
     if(topic) add("p","Verdieping "+(index-1)+" van "+route.length);
-    add("h1",index<end ? titles[index] : "Je maatschappelijke betrokkenheid");
+    add("h1",index<end ? titles[index] : "Je persoonlijke richting");
     if(index<end) {
       const g=groups[index];
       const descriptions=g===motives ? motivation.options : g===reactions ? behavior.options : g===actions ? detail.options : null;
@@ -140,8 +171,14 @@ export function mount(root, context={}) {
           panel.append(block);
           for(const id of ids) choice(id,block,updateCount);
         }
+      } else if(index===0){
+        [["boos","frustratie"],["interesse","praten"]].forEach((ids,i)=>{
+          add("strong",parts[i]);
+          add("p",prompts[i]);
+          ids.forEach(id=>choice(id));
+        });
       } else for(const id of Object.keys(labels[index])) choice(id);
-      const next=add("button",g===actions ? "Bekijk mijn eerste analyse →" : "Verder →",()=>{
+      const next=add("button","Verder →",()=>{
         if(g===reactions) {
           const options=verdieping(reactions).options;
           const keep=actions.ids.filter(key=>Object.hasOwn(options,key));
@@ -162,6 +199,10 @@ export function mount(root, context={}) {
       add("p","Je eerste analyse · Bij een rangschikking zie je de eerste keuze. Gelijkwaardige keuzes tellen allemaal mee.");
       add("section","").className="reflection";
       report();
+      if(tools.links.size) {
+        add("strong","Mijn toepassingen");
+        for(const link of tools.links.values()) add("p",link);
+      }
       nextSteps(panel,context);
     }
     function report() {
