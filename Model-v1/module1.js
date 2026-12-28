@@ -1,3 +1,4 @@
+import { rate, scoreFields, shortlist } from "./schalen.js";
 import { nextSteps } from "./vervolg.js";
 import { renderCard, cardCSS } from "./kaart.js";
 import { verdieping } from "./verdieping.js";
@@ -35,8 +36,11 @@ export function mount(root, context={}) {
   layout.className = "journey";
   layout.append(profile.box,panel);
   root.replaceChildren(style,layout);
+  let scores, rounds;
   let reasons, domains, motives, reactions, actions, answers, route;
   function reset() {
+    rounds=[];
+    scores=Object.fromEntries(Object.keys(start.options).map(k=>[k,{}]));
     reasons=group(); domains=group(); motives=group(); reactions=group(); actions=group();
     answers=new Map();
     route=[];
@@ -47,7 +51,7 @@ export function mount(root, context={}) {
     for (const id of answers.keys()) if (!route.includes(id)) answers.delete(id);
     for (const id of route) if (!answers.has(id)) answers.set(id,group());
   }
-  function show(index) {
+  function show(index,step=null) {
     const detail=verdieping(reactions);
     const groups=[reasons,domains,...route.map(id=>answers.get(id)),motives,reactions,actions];
     const names=["Startvragen","Interessegebieden",...route.map(id=>topics.options[id]),"Mijn motivatie","Mijn reacties","In de praktijk"];
@@ -56,7 +60,7 @@ export function mount(root, context={}) {
     const end=groups.length;
     context.complete?.(index===end);
     const topic=route[index-2];
-    const titles=[start.title,reasons.ids.length===1 ? topics.titles[reasons.ids[0]] : "Welke onderwerpen raken je?",...route.map(()=>issues.title),motivation.title,behavior.prompt,detail.title];
+    const titles=[start.title,"Welke onderwerpen wil je verder verkennen?",...route.map(()=>issues.title),motivation.title,behavior.prompt,detail.title];
     window.scrollTo(0,0);
     panel.replaceChildren();
     function add(tag,text,action) {
@@ -67,11 +71,39 @@ export function mount(root, context={}) {
       return el;
     }
     function refresh() {
-      profile.update(groups.slice(0,Math.min(index+1,end)).map((g,i)=>
-        [names[i],g.ids.length ? ranking(g,labels[i],()=>{if(index===end) report()}) : null]));
+      const fields=groups.slice(0,Math.min(index+1,end)).map((g,i)=>
+        [names[i],g.ids.length ? ranking(g,labels[i],()=>{if(index===end) report()}) : null]);
+      if(index>0) {
+        if(step!==null) fields.pop();
+        fields.splice(1,0,...scoreFields(rounds.slice(0,step===null ? rounds.length : step+1),scores,topics.options));
+      }
+      profile.update(fields);
     }
     refresh();
     add("small","Module 1 · Maatschappelijke betrokkenheid / "+(names[index] && index<end ? names[index] : "Jouw keuzes"));
+    if(step!==null) {
+      if(step<rounds.length) {
+        add("p","Startvraag "+(step+1)+" van "+rounds.length);
+        rate(add,rounds[step],scores[rounds[step]],topics.options,refresh,()=>show(1,step+1));
+      } else {
+        add("h1","Hoe wil je verder verkennen?");
+        add("p","Een hoge score bij één startvraag is genoeg. Je kunt je selectie hierna aanpassen.");
+        for(const [name,min] of [["Gericht verkennen",4],["Breder verkennen",3],["Zelf kiezen",0]]) {
+          const ids=min ? shortlist(rounds,scores,min) : [];
+          const b=add("button",name,()=>{
+            domains=group();
+            domains.ids=ids;
+            show(1);
+          });
+          b.disabled=Boolean(min && !ids.length);
+          renderCard(b,name,min ? "Vanaf "+min+" van 5 · "+ids.length+" onderwerpen" : "Begin met een lege selectie, los van je scores.");
+        }
+        if(domains.ids.length) add("button","Mijn vorige selectie behouden",()=>show(1));
+      }
+      add("button","← Terug",()=>step ? show(1,step-1) : show(0));
+      add("button","Opnieuw beginnen",reset);
+      return;
+    }
     if(topic) add("p","Verdieping "+(index-1)+" van "+route.length);
     add("h1",index<end ? titles[index] : "Je maatschappelijke betrokkenheid");
     if(index<end) {
@@ -116,6 +148,11 @@ export function mount(root, context={}) {
           if(keep.length!==actions.ids.length) actions.ranked=false;
           actions.ids=keep;
         }
+        if(index===0) {
+          rounds=[...reasons.ids];
+          show(1,0);
+          return;
+        }
         if(index===1) prepareRoute();
         show(index+1);
       });
@@ -138,7 +175,7 @@ export function mount(root, context={}) {
         area.append(name,line);
       }
     }
-    if(index) add("button","← Terug",()=>show(index-1));
+    if(index) add("button","← Terug",()=>index===1 ? show(1,rounds.length) : show(index-1));
     add("button","Opnieuw beginnen",reset);
   }
   reset();
